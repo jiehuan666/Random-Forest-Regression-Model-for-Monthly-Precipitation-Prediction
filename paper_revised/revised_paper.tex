@@ -1,0 +1,182 @@
+\documentclass[11pt]{article}
+% Review mode follows the supplied template and suppresses author details.
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\hypersetup{hidelinks}
+\definecolor{revisionred}{RGB}{170,0,0}
+\newcommand{\rev}[1]{\textcolor{revisionred}{#1}}
+\title{Random Forest Regression Model for Monthly Precipitation Prediction}
+\author{Owen Yuan \\ Kent School, 12th Grade \\ \texttt{owenyuan2008@gmail.com}}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\rev{Kerrville, Texas, is vulnerable to flash flooding because of its terrain and periods of intense rainfall. } \rev{Kerrville, located in the Texas Hill Country,} provides a relevant case study for examining precipitation patterns in a region that is vulnerable to flash flooding events. A prediction model was developed using monthly observations from the \rev{compiled climate dataset}. \rev{The model used atmospheric variables and season to estimate monthly precipitation. I used 344 months to train the model, 99 to choose the cutoff, and 49 to test it. RMSE rose from 0.101 on the training months to 0.302 on the test months, in mm/day. Test $R^2$ was $-0.043$.}
+\end{abstract}
+
+\section{Introduction}
+Central Texas is particularly vulnerable to flash flooding and has experienced numerous severe flooding events. Historical records document major flooding throughout Central Texas, including severe flooding along the Guadalupe River and its tributaries following intense rainfall near Kerrville during the August 1978 flood (Schroeder et al., 1979). The area's geography and exposure to intense rainfall make Kerrville an important location for studying precipitation patterns and flood-related processes. Precipitation is an important factor in the development of flooding, particularly when large amounts of rainfall occur over a short period of time. Rainfall intensity and duration are key factors affecting flooding, while topography, soil conditions, and ground cover can also influence flood development (U.S. Geological Survey [USGS], 2018). Flash floods can develop within six hours of a rainfall event, making short-term precipitation characteristics particularly important for understanding flash-flood risk (USGS, 2018). Therefore, improving the ability to predict precipitation can provide useful information for understanding potential flood risks. However, precipitation patterns are influenced by multiple environmental and atmospheric factors, making them difficult to predict using simple approaches. Previous research has demonstrated that atmospheric variables such as geopotential height and specific humidity can provide useful information for predicting regional precipitation and hydrological extremes using machine-learning approaches (Knighton et al., 2019). This study focuses on monthly precipitation in Kerrville, Texas, and examines whether environmental and seasonal variables can be used to improve precipitation prediction. By developing a machine-learning model to identify relationships between these variables and monthly precipitation, this research aims to provide a data-driven approach for understanding precipitation patterns in an area vulnerable to flash flooding.
+
+\subsection{Problem Statement}
+Predicting flash-flood events directly can be challenging because reliable historical flood-event data are not always available in sufficient quantity or detail for developing a predictive model. A direct flood-prediction model would ideally require consistent historical information about when and where floods occurred, as well as the environmental and hydrological conditions associated with those events.  In addition, flash floods can develop within a relatively short period following intense rainfall, making high-temporal-resolution precipitation and hydrological information particularly relevant to direct flood prediction (USGS, 2018). The limited availability and inconsistency of such data create challenges for developing a reliable direct flood-prediction model for Kerrville. To address these challenges, this study focuses on predicting monthly precipitation rather than directly predicting flash-flood events. Precipitation is an important component of flood risk, and modeling its patterns provides an opportunity to examine whether environmental variables contain useful predictive information. Although monthly precipitation prediction does not directly determine whether a flash flood will occur, it can serve as an intermediate step toward future research incorporating higher-resolution precipitation data and additional hydrological variables into more comprehensive flood-prediction systems.
+
+\subsection{Objective and Research Question}
+The primary objective of this study is to develop a machine-learning model capable of predicting monthly precipitation in Kerrville, Texas, using environmental variables. The model's predictive performance is subsequently evaluated to determine whether environmental variables can provide useful information for predicting monthly precipitation in Kerrville.
+
+This study investigates whether monthly precipitation in Kerrville, Texas, can be predicted using environmental and seasonal variables. Specifically, the study examines whether variables such as temperature, \rev{humidity and geopotential height}, and time-based or seasonal factors contain sufficient information to predict variations in monthly precipitation using a Random Forest regression model. It is hypothesized that environmental and seasonal variables contain meaningful information about monthly precipitation patterns in Kerrville, Texas.
+
+\section{Data}
+\subsection{Study Area}
+The study focuses on Kerrville, Texas, located in the Texas Hill Country of Central Texas. Kerrville was selected because of its location in a region that has experienced significant flooding and intense precipitation events. Historical USGS records show that a storm cell centered just west of Kerrville during the August 1978 flood produced rainfall that resulted in severe flooding along the Guadalupe River and its local tributaries (Schroeder et al., 1979). Studying precipitation patterns in Kerrville therefore provides an opportunity to evaluate whether environmental variables can be used to predict precipitation in a region with a documented history of severe flooding.
+
+\subsection{Data Source and Sample}
+\rev{The original data documentation identifies the Copernicus Climate Data Store (CDS) as the source and cites its Essential Climate Variables dataset (C3S, 2018).}
+The dataset contains a total of 492 monthly observations through September 2024. Each observation represents climate conditions and precipitation for a particular month.
+
+The target variable for the model was monthly precipitation, represented by sat\_gauge\_precip. The environmental variables included atmospheric conditions at different pressure levels, including temperature, specific humidity, relative humidity, geopotential height, and cloud water content.
+
+\rev{Monthly precipitation is treated as a monthly mean daily rate, reported in millimeters per day (mm/day).}
+
+\section{Methodology}
+\subsection{\rev{Chronological Split}}
+\rev{I used the earliest 70\% of observations for training, the next 20\% for validation, and the last 10\% for testing, with cut points rounded to whole rows (Table~\ref{tab:split}). I used the training period to select features and fit the models, the validation period to choose the cutoff, and the test period to evaluate the chosen model.}
+
+\begin{table}[t]
+\centering
+\caption{\rev{Chronological split of the 492 monthly observations.}}\label{tab:split}
+{\color{revisionred}\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrl}
+\toprule
+Set & Months & \% & Period \\
+\midrule
+Training & 344 & 69.9 & 1983-10--2012-05 \\
+Validation & 99 & 20.1 & 2012-06--2020-08 \\
+Test & 49 & 10.0 & 2020-09--2024-09 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Variable Selection}
+Before developing the Random Forest model, the environmental variables were examined to determine which variables provided useful information for predicting precipitation. \rev{I ranked the numerical variables by their Pearson correlation with precipitation in the training period and kept the ten with the highest correlations, along with season.} Feature importance analysis was then performed using a Random Forest model. \rev{I measured importance using the reduction in impurity within the fitted forest and added the season category scores together.}
+
+\rev{I compared keeping all screened features with removing features at cutoffs of 0.5\%, 1\%, 2\%, and 5\% (Table~\ref{tab:sensitivity}). Each model used the same training months and forest settings. I chose the lowest validation RMSE. For a tie, I favored fewer features and then the lower cutoff.}
+
+\begin{table}[t]
+\centering
+\caption{\rev{Feature cutoff comparison on the 99 validation months.}}\label{tab:sensitivity}
+{\color{revisionred}\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Cutoff & Features & MAE & RMSE & $R^2$ \\
+\midrule
+No removal & 11 & 0.1734 & 0.2670 & 0.0366 \\
+0.5\% & 10 & 0.1736 & 0.2668 & 0.0380 \\
+1\% & 10 & 0.1736 & 0.2668 & 0.0380 \\
+2\% & 9 & 0.1721 & 0.2671 & 0.0355 \\
+5\% & 9 & 0.1721 & 0.2671 & 0.0355 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\parbox{\columnwidth}{\small\rev{MAE and RMSE are in mm/day. The 0.5\% and 1\% rows used the same predictors. The tie rule selected 0.5\%.}}
+\end{table}
+
+\rev{The final model kept ten predictors: geopotential height at 500, 700, and 850 hPa, specific humidity at 500, 700, and 850 hPa, temperature at 500 hPa, relative humidity at 700 hPa, cloud liquid water content at 500 hPa, and season.}
+
+\subsection{Random Forest Model}
+A Random Forest regression model was used to predict monthly precipitation from the selected environmental variables. Random Forest is an ensemble machine-learning method that combines multiple decision trees and can be used for regression problems (Breiman, 2001). The method was selected because it can model nonlinear relationships between multiple environmental predictors and the target variable without requiring the relationships to be strictly linear. The model consisted of 500 decision trees, with the random state set to 42 to ensure reproducibility. The selected environmental variables were used as predictor variables, while monthly precipitation was used as the response variable. \rev{I fitted the final model on the training months and used it to estimate precipitation for the validation and test months.}
+
+\subsection{Model Evaluation}
+\rev{Model performance was evaluated using mean absolute error (MAE), mean squared error (MSE), root mean square error (RMSE), the coefficient of determination ($R^2$), mean residual, and median absolute error.}
+Higher $R^2$ values indicate a stronger fit between the predicted and observed values.
+\rev{RMSE gives more weight to larger errors. A residual is the observed value minus the predicted value.}
+
+\section{\rev{Results}}
+\subsection{Feature Importance}
+Feature importance analysis identified atmospheric variables as important predictors of monthly precipitation. \rev{Specific humidity at 850 hPa ranked first in feature importance (14.33\%).}
+
+\subsection{Model Performance}
+\rev{Table~\ref{tab:performance} shows the results for all three periods. On the 49 test months, MAE was 0.2030 and RMSE was 0.3020. The test $R^2$ of $-0.0426$ means the model had a higher squared error than the constant reference given by the observed test-period mean.}
+
+\begin{table*}[t]
+\centering
+\caption{\rev{Random Forest performance by period.}}\label{tab:performance}
+{\color{revisionred}\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Set & Months & MAE & MSE & RMSE & $R^2$ & Mean residual & Median abs. error \\
+\midrule
+Training & 344 & 0.0683 & 0.0103 & 0.1013 & 0.8574 & 0.0070 & 0.0433 \\
+Validation & 99 & 0.1736 & 0.0712 & 0.2668 & 0.0380 & 0.0041 & 0.1128 \\
+Test & 49 & 0.2030 & 0.0912 & 0.3020 & -0.0426 & 0.0015 & 0.1372 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\parbox{.93\textwidth}{\small\rev{MAE, RMSE, mean residual, and median absolute error are in mm/day. MSE is in $(\mathrm{mm/day})^2$. $R^2$ is dimensionless.}}
+\end{table*}
+
+\subsection{\rev{Observed and Predicted Precipitation}}
+\rev{Figure~\ref{fig:observed} shows all 49 test months. The mean residual was 0.0015 mm/day. The residuals ranged from $-1.0129$ to 0.3237 mm/day (Figure~\ref{fig:residuals}) (Table~\ref{tab:residuals}).}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/01_observed_vs_predicted.png}
+\caption{\rev{Observed and predicted precipitation for all 49 test months. The dashed line marks perfect agreement.}}\label{fig:observed}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/02_test_residuals.png}
+\caption{\rev{Residuals across the 49 test months. Negative values indicate overestimates.}}\label{fig:residuals}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\rev{Test residual summary (mm/day).}}\label{tab:residuals}
+{\color{revisionred}\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lr}
+\toprule
+Statistic & Value \\
+\midrule
+Mean & 0.0015 \\
+Standard deviation & 0.3051 \\
+Minimum & -1.0129 \\
+25th percentile & 0.0166 \\
+Median & 0.0958 \\
+75th percentile & 0.1752 \\
+Maximum & 0.3237 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Discussion}
+The relatively high importance of the humidity-related variables suggests that atmospheric moisture provided substantial information for predicting monthly precipitation.
+\rev{The importance scores describe how the forest fitted the training data. RMSE was 0.1013 in training, 0.2668 in validation, and 0.3020 in testing, all in mm/day.}
+
+The ability to model precipitation has potential relevance to flash-flood research in Central Texas because precipitation is an important component of flood generation. However, the current model does not directly predict whether a flash flood will occur. Flash flooding depends not only on precipitation but also on factors such as rainfall intensity and duration, topography, soil conditions, and ground cover (U.S. Geological Survey [USGS], 2018). Therefore, the results of this study should be considered a preliminary step toward developing a more comprehensive flood-prediction system. The current precipitation model provides one potential component of such a system, while additional hydrological and geographic variables could be incorporated in future research.
+
+\section*{Limitations}
+This study has several limitations that should be considered when interpreting its findings. First, the study uses monthly observations, which provide a relatively low temporal resolution for studying precipitation and flash-flood risk. Flash floods can develop within a relatively short period following intense rainfall, while monthly data cannot capture short-term rainfall intensity or individual precipitation events associated with these hazards (U.S. Geological Survey [USGS], 2018). As a result, the current model is more appropriate for examining monthly precipitation patterns than for directly predicting individual flash-flood events. Second, the study does not directly model flood events. The original motivation for this research was related to flash-flood risk in Kerrville; however, the limited availability of reliable historical flood-event data made direct flood prediction difficult. Instead, monthly precipitation was selected as the prediction target. Although precipitation is an important component of flood risk, flooding is also influenced by other environmental and hydrological conditions that are not represented in the current model. Factors such as rainfall intensity and duration, soil conditions, topography, and ground cover can influence the development of flooding (USGS, 2018). Third, several potentially important hydrological variables were not included in the analysis. Variables such as soil moisture, river levels, surface runoff, rainfall intensity, land characteristics, and drainage conditions could provide additional information about flood development. The absence of these variables limits the ability of the model to represent the full range of environmental and hydrological conditions that influence flood risk. Finally, the study focuses on a single geographic area surrounding Kerrville, Texas. Therefore, the relationships identified by the model may not necessarily apply to other regions with different climates, terrain, or atmospheric conditions. \rev{The independent test covers one later period in the same area. The atmospheric variables describe conditions in the same month as the precipitation estimate. An advance forecast would need predictor values available before that month.}
+
+\section{Future Work}
+Several directions could be explored to improve and extend this study. First, future research could use higher-resolution precipitation data, such as daily or hourly observations. Monthly data are useful for identifying broader precipitation patterns, but higher-resolution data would provide more detailed information about short-term rainfall events and could be more relevant to flash-flood research. Because flash floods can develop within a relatively short period following intense rainfall, hourly precipitation data could allow future models to examine rainfall intensity and identify atmospheric conditions associated with individual flooding events (USGS, 2018). Second, future models could incorporate additional hydrological and environmental variables. Variables such as soil moisture, river levels, surface runoff, rainfall intensity, land characteristics, and drainage conditions could provide information that is not captured by atmospheric variables alone. Combining atmospheric and hydrological information could allow future models to move beyond precipitation prediction toward more direct flood-risk prediction. Fourth, the geographic scope of the study could be expanded by applying the same approach to other locations in Central Texas or other flood-prone regions. This would allow researchers to determine whether the relationships identified in Kerrville are consistent across different environments and whether the model can generalize beyond a single study area.
+
+\begin{thebibliography}{9}
+\bibitem[Breiman(2001)]{breiman} Breiman, L. (2001). Random forests. Machine Learning, 45(1), 5--32. \url{https://doi.org/10.1023/A:1010933404324}
+\bibitem[C3S(2018)]{c3s} Copernicus Climate Change Service. (2018). Essential climate variables for assessment of climate variability from 1979 to present [Data set]. Copernicus Climate Data Store. \url{https://doi.org/10.24381/7470b643}
+\bibitem[Knighton et~al.(2019)]{knighton} Knighton, J., Pleiss, G., Carter, E., Lyon, S., Walter, M. T., \& Steinschneider, S. (2019). Potential predictability of regional precipitation and discharge extremes using synoptic-scale climate information via machine learning: An evaluation for the eastern continental United States. Journal of Hydrometeorology, 20(5), 883--900. \url{https://doi.org/10.1175/JHM-D-18-0196.1}
+\bibitem[Schroeder et~al.(1979)]{schroeder} Schroeder, E. E., Massey, B. C., \& Waddell, K. M. (1979). Floods in central Texas, August 1978 (U.S. Geological Survey Open-File Report 79-682). U.S. Geological Survey. \url{https://doi.org/10.3133/ofr79682}
+\bibitem[USGS(2018)]{usgs} U.S. Geological Survey. (2018, June 8). Floods: Things to know. \url{https://www.usgs.gov/water-science-school/science/floods-things-know}
+\end{thebibliography}
+
+\end{document}

@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Research project local files
+.venv/
+.notebook-deps/
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+/rf_model.original.ipynb
+/revised_paper_latex.zip
+/未修改的paper.docx
+/修改意见.pdf
+/climate_top11_dataset.csv
+/era5_data.csv
